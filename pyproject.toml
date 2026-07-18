@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "game-analyzer"
+version = "0.1.0"
+description = "AI Coach for League of Legends — timeline-driven coaching insights"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.116",
+    "psycopg[binary,pool]>=3.2",
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "python-dotenv>=1.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]

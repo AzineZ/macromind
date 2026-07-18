@@ -1,0 +1,70 @@
+"""End-to-end demo: ingest a player's history, then coach their latest match.
+
+    python -m scripts.run_pipeline "Faker" "KR1" --count 10
+
+This is the screen-record-worthy path: a real match goes in, coaching comes out.
+"""
+from __future__ import annotations
+
+import argparse
+
+from game_analyzer.config import Config
+from game_analyzer.db import pool
+from game_analyzer.features import extract_match_features, extract_trend_features
+from game_analyzer.llm.coach import coach_match, coach_trend
+from game_analyzer.riot.client import RiotClient
+from game_analyzer.riot.ingest import ingest_player_history
+
+
+def _latest_match_id(puuid: str) -> str | None:
+    with pool().connection() as conn:
+        row = conn.execute(
+            """
+            SELECT p.match_id FROM participants p JOIN matches m USING (match_id)
+            WHERE p.puuid = %s ORDER BY m.game_creation DESC LIMIT 1
+            """,
+            (puuid,),
+        ).fetchone()
+    return row[0] if row else None
+
+
+def _print(coaching) -> None:
+    print(f"\n  ▸ {coaching.headline}\n")
+    for i in coaching.insights:
+        print(f"  [{i.severity.upper()}] {i.title}")
+        print(f"      finding: {i.finding}")
+        print(f"      fix:     {i.fix}\n")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("game_name")
+    ap.add_argument("tag_line")
+    ap.add_argument("--count", type=int, default=10)
+    args = ap.parse_args()
+
+    cfg = Config.load()
+    if not cfg.riot_api_key:
+        raise SystemExit("RIOT_API_KEY not set — see .env.example")
+
+    print(f"ingesting last {args.count} matches for "
+          f"{args.game_name}#{args.tag_line} ...")
+    with RiotClient(cfg.riot_api_key, cfg.riot_region) as client:
+        puuid = ingest_player_history(
+            client, args.game_name, args.tag_line, count=args.count
+        )
+
+    match_id = _latest_match_id(puuid)
+    if match_id is None:
+        raise SystemExit("no matches ingested (wrong queue filter, or none found)")
+
+    print(f"\n=== Per-match coaching for {match_id} ===")
+    features = extract_match_features(match_id, puuid)
+    _print(coach_match(features))
+
+    print("=== Trend coaching (recent form) ===")
+    _print(coach_trend(extract_trend_features(puuid, last_n=args.count)))
+
+
+if __name__ == "__main__":
+    main()

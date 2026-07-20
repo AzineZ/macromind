@@ -40,7 +40,7 @@ flowchart LR
     A[Riot API<br/>match + timeline] --> B[Ingestion<br/>Python]
     B --> C[(PostgreSQL<br/>normalized schema)]
     C --> D[Feature extraction<br/>SQL → compact JSON]
-    D --> E[LLM coach<br/>Claude, structured output]
+    D --> E[LLM coach<br/>Gemini, structured output]
     E --> F[Coaching insights]
 ```
 
@@ -78,7 +78,7 @@ flowchart LR
 | Database | PostgreSQL 16 (Docker) |
 | DB driver | psycopg 3 (connection pool) |
 | API client | httpx |
-| LLM | Anthropic Claude (structured outputs) |
+| LLM | Gemini API (structured outputs) |
 | Data source | Riot Games API (account-v1, match-v5 + timeline) |
 
 ---
@@ -115,7 +115,7 @@ features work.
 
 ## Running it
 
-> Local, single-user tool. Needs a Riot API key and an Anthropic key.
+> Local, single-user tool. Needs a Riot API key and a Gemini API key.
 
 ```bash
 # 1. Postgres
@@ -126,7 +126,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -e .
 
 # 3. Configure — copy and fill in keys
-cp .env.example .env      # RIOT_API_KEY, ANTHROPIC_API_KEY
+cp .env.example .env      # RIOT_API_KEY, GEMINI_API_KEY
 
 # 4. Create the schema
 python -m scripts.init_db
@@ -149,7 +149,7 @@ src/game_analyzer/
   riot/ingest.py               # match + timeline → Postgres
   features.py                  # timeline → compact feature dict  ← the core
   llm/prompt.py                # frozen, cacheable coaching prompt
-  llm/coach.py                 # Claude call, structured output
+  llm/coach.py                 # Gemini call, structured output
 scripts/
   init_db.py                   # apply migrations
   run_pipeline.py              # end-to-end demo

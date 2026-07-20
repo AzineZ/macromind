@@ -1,15 +1,14 @@
-"""Call Claude to turn a feature dict into structured coaching insights.
+"""Call Gemini to turn a feature dict into structured coaching insights.
 
-Uses the Anthropic SDK's structured-output path (`messages.parse` +
-`output_config.format`) so we get validated, typed insights back rather than
-free text we'd have to parse. Adaptive thinking is on — the model decides how
-much to reason about each game.
+Uses Gemini structured output with the Pydantic models below so we get
+validated, typed insights back rather than free text we'd have to parse.
 """
 from __future__ import annotations
 
 from typing import Any
 
-import anthropic
+from google import genai
+from google.genai import types
 from pydantic import BaseModel, Field
 
 from ..config import Config
@@ -33,27 +32,32 @@ class Coaching(BaseModel):
     insights: list[Insight]
 
 
-def _client() -> anthropic.Anthropic:
-    # Resolves ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, or an `ant auth login`
-    # profile from the environment — no key hardcoded.
-    return anthropic.Anthropic()
+def _client(cfg: Config) -> genai.Client:
+    if not cfg.gemini_api_key:
+        raise RuntimeError("GEMINI_API_KEY not set — see .env.example")
+    return genai.Client(api_key=cfg.gemini_api_key)
 
 
 def _coach(system: str, user: str) -> Coaching:
     cfg = Config.load()
-    resp = _client().messages.parse(
-        model=cfg.coach_model,
-        max_tokens=4096,
-        thinking={"type": "adaptive"},
-        system=[{"type": "text", "text": system,
-                 "cache_control": {"type": "ephemeral"}}],
-        messages=[{"role": "user", "content": user}],
-        output_format=Coaching,
-    )
-    if resp.parsed_output is None:
-        raise RuntimeError(f"model did not return structured output "
-                           f"(stop_reason={resp.stop_reason})")
-    return resp.parsed_output
+    with _client(cfg) as client:
+        resp = client.models.generate_content(
+            model=cfg.coach_model,
+            contents=user,
+            config=types.GenerateContentConfig(
+                system_instruction=system,
+                max_output_tokens=4096,
+                response_mime_type="application/json",
+                response_schema=Coaching,
+            ),
+        )
+    if isinstance(resp.parsed, Coaching):
+        return resp.parsed
+    if resp.parsed is not None:
+        return Coaching.model_validate(resp.parsed)
+    if resp.text:
+        return Coaching.model_validate_json(resp.text)
+    raise RuntimeError("model did not return structured coaching output")
 
 
 def coach_match(features: dict[str, Any]) -> Coaching:

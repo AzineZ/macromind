@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import threading
 import time
+from urllib.parse import quote
 
 import httpx
 
@@ -87,10 +88,13 @@ class RiotClient:
     # --- endpoints ---------------------------------------------------------
 
     def account_by_riot_id(self, game_name: str, tag_line: str) -> dict:
-        """Riot ID (gameName#tagLine) -> account incl. puuid."""
-        return self._get(
-            f"/riot/account/v1/accounts/by-riot-id/{game_name}/{tag_line}"
-        )
+        """Riot ID (gameName#tagLine) -> account incl. puuid.
+
+        Names can contain spaces / non-ASCII, so each path segment is URL-encoded.
+        """
+        g = quote(game_name, safe="")
+        t = quote(tag_line, safe="")
+        return self._get(f"/riot/account/v1/accounts/by-riot-id/{g}/{t}")
 
     def match_ids(self, puuid: str, *, start: int = 0, count: int = 20,
                   queue: int | None = None) -> list[str]:

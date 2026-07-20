@@ -41,6 +41,9 @@ def main() -> None:
     ap.add_argument("game_name")
     ap.add_argument("tag_line")
     ap.add_argument("--count", type=int, default=10)
+    ap.add_argument("--no-coach", action="store_true",
+                    help="skip the LLM step; just ingest and print raw features "
+                         "(no Anthropic key needed)")
     args = ap.parse_args()
 
     cfg = Config.load()
@@ -58,12 +61,22 @@ def main() -> None:
     if match_id is None:
         raise SystemExit("no matches ingested (wrong queue filter, or none found)")
 
-    print(f"\n=== Per-match coaching for {match_id} ===")
     features = extract_match_features(match_id, puuid)
+    trend = extract_trend_features(puuid, last_n=args.count)
+
+    if args.no_coach:
+        import json
+        print(f"\n=== Per-match features for {match_id} ===")
+        print(json.dumps(features, indent=2))
+        print("\n=== Trend features ===")
+        print(json.dumps(trend, indent=2))
+        return
+
+    print(f"\n=== Per-match coaching for {match_id} ===")
     _print(coach_match(features))
 
     print("=== Trend coaching (recent form) ===")
-    _print(coach_trend(extract_trend_features(puuid, last_n=args.count)))
+    _print(coach_trend(trend))
 
 
 if __name__ == "__main__":

@@ -31,9 +31,20 @@ def _latest_match_id(puuid: str) -> str | None:
 def _print(coaching) -> None:
     print(f"\n  ▸ {coaching.headline}\n")
     for i in coaching.insights:
-        print(f"  [{i.severity.upper()}] {i.title}")
+        confidence = getattr(i, "confidence", "unknown").upper()
+        print(f"  [{i.severity.upper()} / {confidence}] {i.title}")
         print(f"      finding: {i.finding}")
-        print(f"      fix:     {i.fix}\n")
+        if getattr(i, "evidence", None):
+            print("      evidence:")
+            for e in i.evidence:
+                print(f"        - {e}")
+        if getattr(i, "interpretation", None):
+            print(f"      why:     {i.interpretation}")
+        print(f"      fix:     {i.fix}")
+        if getattr(i, "drill", None):
+            print(f"      drill:   {i.drill}\n")
+        else:
+            print()
 
 
 def main() -> None:

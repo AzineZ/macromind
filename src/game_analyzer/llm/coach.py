@@ -23,7 +23,15 @@ from .prompt import (
 class Insight(BaseModel):
     title: str = Field(description="Short label for the issue, e.g. 'Overextending after kills'")
     finding: str = Field(description="What the numbers show, citing the specific stat(s)")
+    evidence: list[str] = Field(
+        description="Two to four exact input-backed stats that support the finding"
+    )
+    interpretation: str = Field(
+        description="The likely decision pattern: trigger -> choice -> consequence"
+    )
     fix: str = Field(description="The concrete habit to change")
+    drill: str = Field(description="One measurable habit to practice for the next 3 games")
+    confidence: str = Field(description="one of: high, medium, low")
     severity: str = Field(description="one of: high, medium, low")
 
 

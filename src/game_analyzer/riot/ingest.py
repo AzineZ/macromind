@@ -2,7 +2,7 @@
 
 Maps the Match-V5 payload into the schema in migrations/001_init.sql. Field
 names track the current API; if Riot shifts a field, fix it here (and lean on
-the `raw`/`challenges` JSONB columns so you don't have to re-ingest).
+the `raw`/`challenges` JSONB columns to avoid re-ingesting).
 
 Idempotent: uses ON CONFLICT so re-ingesting a match is a no-op.
 """

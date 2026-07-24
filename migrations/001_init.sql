@@ -90,7 +90,7 @@ CREATE INDEX IF NOT EXISTS idx_events_kill ON timeline_events (match_id, victim_
 CREATE INDEX IF NOT EXISTS idx_events_type ON timeline_events (match_id, type);
 
 -- v1 benchmarks: a tiny reference table so "vs role average" has a source before
--- you have the data volume to compute real baselines. Seed with rough values;
+-- there is enough data volume to compute real baselines. Seed with rough values;
 -- swap to computed baselines later. See features.py.
 CREATE TABLE IF NOT EXISTS benchmarks (
     role    TEXT NOT NULL,    -- TOP/JUNGLE/MIDDLE/BOTTOM/UTILITY

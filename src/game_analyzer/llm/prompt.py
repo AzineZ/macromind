@@ -22,15 +22,23 @@ Rules:
 - Do not mention a stat unless it changes the coaching recommendation.
 - If evidence is weak, mixed, or the numbers are fine for the role, say so and lower confidence.
 - Give a repeatable habit for the next 3 games, not a vague outcome like "die less".
-- No preamble. Lead with the single most important thing.\
+- No preamble. Lead with the single most important thing.
+- Choose exactly one primary coaching category:
+  lane_and_resources, survival_and_positioning, fights,
+  objectives_and_vision, or consistency.
+- Return one primary insight and at most one closely related secondary insight.
+- Do not select two unrelated problems.
+- Treat multiple consequences from the same decision as one coaching story.\
 """
 
 
 def build_match_user_prompt(features: dict[str, Any]) -> str:
     return (
         "Here are the derived stats for one match. Coach this game. "
-        "Prioritize one primary issue, cite the strongest evidence, and give "
-        "one concrete drill for the next 3 games.\n\n"
+        "Choose one primary coaching category. Return one primary insight "
+        "and, only when useful, one closely related secondary insight. "
+        "Combine correlated evidence into one coaching story. Give one "
+        "concrete drill for the next 3 games.\n\n"
         + json.dumps(features, indent=2)
     )
 

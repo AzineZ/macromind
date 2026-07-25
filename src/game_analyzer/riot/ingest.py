@@ -86,6 +86,14 @@ def _insert_participants(conn: Connection, match_id: str, info: dict) -> None:
 
 
 def _insert_timeline(conn: Connection, match_id: str, timeline: dict) -> None:
+    conn.execute(
+        "DELETE FROM timeline_events WHERE match_id = %s",
+        (match_id,),
+    )
+    conn.execute(
+        "DELETE FROM participant_frames WHERE match_id = %s",
+        (match_id,),
+    )
     frames = timeline["info"]["frames"]
     for minute, frame in enumerate(frames):
         for pid_str, pf in frame["participantFrames"].items():
@@ -106,6 +114,11 @@ def _insert_timeline(conn: Connection, match_id: str, timeline: dict) -> None:
             )
         for ev in frame["events"]:
             pos = ev.get("position", {})
+            participant_id = ev.get("participantId")
+            if ev["type"] == "WARD_PLACED":
+                participant_id = ev.get("creatorId")
+            elif ev["type"] == "WARD_KILL":
+                participant_id = ev.get("killerId")
             conn.execute(
                 """
                 INSERT INTO timeline_events (
@@ -118,7 +131,7 @@ def _insert_timeline(conn: Connection, match_id: str, timeline: dict) -> None:
                 """,
                 (
                     match_id, ev["timestamp"], ev["timestamp"] // 60000,
-                    ev["type"], ev.get("participantId"), ev.get("killerId"),
+                    ev["type"], participant_id, ev.get("killerId"),
                     ev.get("victimId"), ev.get("teamId"),
                     ev.get("monsterType"), ev.get("buildingType"),
                     pos.get("x"), pos.get("y"),

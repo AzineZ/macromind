@@ -29,6 +29,8 @@ def _latest_match_id(puuid: str) -> str | None:
 
 
 def _print(coaching) -> None:
+    category = coaching.primary_category.replace("_", " ").title()
+    print(f"\n Focus: {category}")
     print(f"\n  ▸ {coaching.headline}\n")
     for i in coaching.insights:
         confidence = getattr(i, "confidence", "unknown").upper()
@@ -70,7 +72,8 @@ def main() -> None:
 
     match_id = _latest_match_id(puuid)
     if match_id is None:
-        raise SystemExit("no matches ingested (wrong queue filter, or none found)")
+        raise SystemExit(
+            "no matches ingested (wrong queue filter, or none found)")
 
     features = extract_match_features(match_id, puuid)
     trend = extract_trend_features(puuid, last_n=args.count)

@@ -5,7 +5,7 @@ validated, typed insights back rather than free text we'd have to parse.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 from google import genai
 from google.genai import types
@@ -19,10 +19,23 @@ from .prompt import (
     build_trend_user_prompt,
 )
 
+CoachingCategory = Literal[
+    "lane_and_resources",
+    "survival_and_positioning",
+    "fights",
+    "objectives_and_vision",
+    "consistency"
+]
+
 
 class Insight(BaseModel):
-    title: str = Field(description="Short label for the issue, e.g. 'Overextending after kills'")
-    finding: str = Field(description="What the numbers show, citing the specific stat(s)")
+    category: CoachingCategory = Field(
+        description="The coaching category this insight belongs to"
+    )
+    title: str = Field(
+        description="Short label for the issue, e.g. 'Overextending after kills'")
+    finding: str = Field(
+        description="What the numbers show, citing the specific stat(s)")
     evidence: list[str] = Field(
         description="Two to four exact input-backed stats that support the finding"
     )
@@ -30,14 +43,23 @@ class Insight(BaseModel):
         description="The likely decision pattern: trigger -> choice -> consequence"
     )
     fix: str = Field(description="The concrete habit to change")
-    drill: str = Field(description="One measurable habit to practice for the next 3 games")
+    drill: str = Field(
+        description="One measurable habit to practice for the next 3 games")
     confidence: str = Field(description="one of: high, medium, low")
     severity: str = Field(description="one of: high, medium, low")
 
 
 class Coaching(BaseModel):
-    headline: str = Field(description="The single most important takeaway, one sentence")
-    insights: list[Insight]
+    primary_category: CoachingCategory = Field(
+        description="The single category the player should focus on first"
+    )
+    headline: str = Field(
+        description="The single most important takeaway, one sentence")
+    insights: list[Insight] = Field(
+        min_length=1,
+        max_length=2,
+        description="One primary insight and at most one closely related insight"
+    )
 
 
 def _client(cfg: Config) -> genai.Client:

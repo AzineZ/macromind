@@ -23,8 +23,8 @@ def _me(conn, match_id: str, puuid: str) -> dict[str, Any] | None:
     row = conn.execute(
         """
         SELECT participant_id, team_id, team_position, champion_name, win,
-               kills, deaths, assists, total_cs, vision_score, wards_placed,
-               dmg_to_champs, challenges
+               kills, deaths, assists, total_cs, vision_score, wards_placed, 
+               wards_killed, dmg_to_champs, challenges
         FROM participants WHERE match_id = %s AND puuid = %s
         """,
         (match_id, puuid),
@@ -33,7 +33,7 @@ def _me(conn, match_id: str, puuid: str) -> dict[str, Any] | None:
         return None
     cols = ["participant_id", "team_id", "team_position", "champion_name",
             "win", "kills", "deaths", "assists", "total_cs", "vision_score",
-            "wards_placed", "dmg_to_champs", "challenges"]
+            "wards_placed", "wards_killed", "dmg_to_champs", "challenges"]
     return dict(zip(cols, row))
 
 
@@ -390,6 +390,8 @@ def extract_match_features(match_id: str, puuid: str) -> dict[str, Any] | None:
             "cs_per_min": cs_per_min,
             "cs_per_min_benchmark": _benchmark(conn, role, "cs_per_min"),
             "vision_score": me["vision_score"],
+            "wards_placed": me["wards_placed"],
+            "wards_killed": me["wards_killed"],
             "vision_benchmark": _benchmark(conn, role, "vision_score"),
             "vision_by_window": _vision_by_window(conn, match_id, pid),
             "objective_conversion_after_takedowns": _objective_conversion(conn, match_id, me),
